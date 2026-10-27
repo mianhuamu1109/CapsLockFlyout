@@ -1,5 +1,5 @@
 #define MyAppName "CapsLockFlyout"
-#define MyAppVersion "1.1.3"
+#define MyAppVersion "1.1.4"
 #define MyAppPublisher "Personal"
 #define MyAppExeName "CapsLockFlyout.exe"
 

@@ -5,7 +5,7 @@ namespace FluentFlyoutWPF.CapsFlyout;
 // the baseline during that interval, so there is nothing to replay afterwards.
 internal sealed class InputMethodChangeTracker
 {
-    internal const int WindowQuietMilliseconds = 400;
+    internal const int WindowQuietMilliseconds = 1000;
     private InputMethodSnapshot _previous;
     private long _foreground;
     private long _epoch;
@@ -30,6 +30,12 @@ internal sealed class InputMethodChangeTracker
             _previous = default;
             return false;
         }
+
+        // A valid window/layout can still fail to return its IME open or
+        // conversion state. Keep the last known display in that case: an
+        // unknown sample must neither be shown nor make its later recovery
+        // look like a real mode change.
+        if (!current.Known) return false;
 
         var baseline = rebaseline || !_previous.Valid || tick < QuietUntil;
         var changed = !_previous.SameDisplay(current);

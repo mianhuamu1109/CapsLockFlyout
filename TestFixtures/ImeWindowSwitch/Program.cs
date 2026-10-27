@@ -12,6 +12,8 @@ internal static partial class Program
 
     private static InputMethodSnapshot Chinese(nint window, bool native = true, nint focus = 100) =>
         new(window, focus, 0x804, true, native ? 1u : 0u);
+    private static InputMethodSnapshot UnknownChinese(nint window, nint focus = 100) =>
+        new(window, focus, 0x804, null, null);
     private static InputMethodSnapshot English(nint window) => new(window, 100, 0x409, false, 0);
     private static InputMethodSnapshot Japanese(nint window, uint mode = 1, bool open = true) =>
         new(window, 100, 0x411, open, mode);
@@ -47,51 +49,51 @@ internal static partial class Program
         var tracker = new InputMethodChangeTracker();
         Check(!tracker.Observe(1, Chinese(1), 0), "Startup baseline is silent");
         Check(!tracker.Observe(1, Chinese(1, false), 120), "Startup settling only updates baseline");
-        Check(!tracker.Observe(1, Chinese(1, false), 400), "End of quiet period has no replay");
-        Check(tracker.Observe(1, Chinese(1), 420), "Chinese change within stable window is shown");
+        Check(!tracker.Observe(1, Chinese(1, false), 1000), "End of one-second quiet period has no replay");
+        Check(tracker.Observe(1, Chinese(1), 1020), "Chinese change within stable window is shown");
         var epochA = tracker.Epoch;
-        Check(tracker.IsCurrent(epochA, 1, 420), "Current notification is accepted");
+        Check(tracker.IsCurrent(epochA, 1, 1020), "Current notification is accepted");
 
-        Check(!tracker.Observe(2, English(2), 500), "Switch to English window is silent");
-        Check(!tracker.IsCurrent(epochA, 1, 501), "Old window notification is rejected");
-        Check(!tracker.Observe(2, Chinese(2), 620), "Delayed automatic language restore is silent");
-        Check(!tracker.Observe(2, Chinese(2, false), 740), "Delayed mode restore is also silent");
-        Check(!tracker.Observe(2, Chinese(2, false), 899), "No notification just before deadline");
-        Check(!tracker.Observe(2, Chinese(2, false), 900), "Deadline does not replay restored mode");
-        Check(tracker.Observe(2, Chinese(2), 901), "First real mode change after deadline is shown");
-        Check(tracker.Observe(2, Japanese(2), 1020), "Language change in stable window is shown");
-        Check(tracker.Observe(2, Japanese(2, 3), 1140), "Japanese katakana change is shown");
-        Check(tracker.Observe(2, Japanese(2, 0, false), 1260), "Japanese direct-input change is shown");
-        Check(!tracker.Observe(2, Japanese(2, 0, false), 1380), "Unchanged state stays silent");
+        Check(!tracker.Observe(2, English(2), 1100), "Switch to English window is silent");
+        Check(!tracker.IsCurrent(epochA, 1, 1101), "Old window notification is rejected");
+        Check(!tracker.Observe(2, Chinese(2), 1220), "Delayed automatic language restore is silent");
+        Check(!tracker.Observe(2, Chinese(2, false), 1340), "Delayed mode restore is also silent");
+        Check(!tracker.Observe(2, Chinese(2, false), 2099), "No notification just before one-second deadline");
+        Check(!tracker.Observe(2, Chinese(2, false), 2100), "Deadline does not replay restored mode");
+        Check(tracker.Observe(2, Chinese(2), 2101), "First real mode change after deadline is shown");
+        Check(tracker.Observe(2, Japanese(2), 2220), "Language change in stable window is shown");
+        Check(tracker.Observe(2, Japanese(2, 3), 2340), "Japanese katakana change is shown");
+        Check(tracker.Observe(2, Japanese(2, 0, false), 2460), "Japanese direct-input change is shown");
+        Check(!tracker.Observe(2, Japanese(2, 0, false), 2580), "Unchanged state stays silent");
 
-        Check(!tracker.Observe(1, Chinese(1), 1500), "Returning to earlier window is silent");
-        Check(!tracker.IsCurrent(epochA, 1, 2000), "Old queued notification stays invalid after return");
-        Check(!tracker.Observe(1, Chinese(1), 1900), "Returning window baseline is not replayed");
+        Check(!tracker.Observe(1, Chinese(1), 2700), "Returning to earlier window is silent");
+        Check(!tracker.IsCurrent(epochA, 1, 3200), "Old queued notification stays invalid after return");
+        Check(!tracker.Observe(1, Chinese(1), 3700), "Returning window baseline is not replayed");
         var epochBeforeFocus = tracker.Epoch;
-        Check(!tracker.Observe(1, Chinese(1, true, 200), 2020), "Child focus change alone is silent");
+        Check(!tracker.Observe(1, Chinese(1, true, 200), 3820), "Child focus change alone is silent");
         Check(tracker.Epoch == epochBeforeFocus, "Child focus does not restart window quiet interval");
-        Check(tracker.Observe(1, Chinese(1, false, 200), 2021), "Child focus does not suppress later mode change");
+        Check(tracker.Observe(1, Chinese(1, false, 200), 3821), "Child focus does not suppress later mode change");
 
-        Check(!tracker.Observe(3, default, 2100), "Window switch with invalid query is silent");
-        Check(!tracker.Observe(3, Japanese(3), 2300), "First valid state during quiet period is baseline");
-        Check(!tracker.Observe(3, Japanese(3, 3), 2499), "Last-moment restore before quiet deadline is silent");
-        Check(!tracker.Observe(3, Japanese(3, 3), 2500), "Restored Japanese state is not replayed");
-        Check(tracker.Observe(3, Japanese(3), 2501), "Japanese mode changes resume afterwards");
+        Check(!tracker.Observe(3, default, 3900), "Window switch with invalid query is silent");
+        Check(!tracker.Observe(3, Japanese(3), 4100), "First valid state during quiet period is baseline");
+        Check(!tracker.Observe(3, Japanese(3, 3), 4899), "Last-moment restore before quiet deadline is silent");
+        Check(!tracker.Observe(3, Japanese(3, 3), 4900), "Restored Japanese state is not replayed");
+        Check(tracker.Observe(3, Japanese(3), 4901), "Japanese mode changes resume afterwards");
 
-        Check(!tracker.Observe(3, default, 2600), "Invalid query does not display");
-        Check(!tracker.Observe(3, Japanese(3, 3), 2720), "Recovery from invalid query rebuilds baseline");
-        Check(tracker.Observe(3, Japanese(3), 2840), "Recovery does not permanently suppress changes");
-        Check(!tracker.Observe(3, Japanese(3, 3), 2960, true), "Session reset is silent");
-        Check(!tracker.Observe(3, Japanese(3, 0, false), 3080, true), "Session quiet period updates baseline");
-        Check(!tracker.Observe(3, Japanese(3, 0, false), 3200), "Session resume does not replay baseline");
+        Check(!tracker.Observe(3, default, 5020), "Invalid query does not display");
+        Check(!tracker.Observe(3, Japanese(3, 3), 5140), "Recovery from invalid query rebuilds baseline");
+        Check(tracker.Observe(3, Japanese(3), 5260), "Recovery does not permanently suppress changes");
+        Check(!tracker.Observe(3, Japanese(3, 3), 5380, true), "Session reset is silent");
+        Check(!tracker.Observe(3, Japanese(3, 0, false), 5500, true), "Session quiet period updates baseline");
+        Check(!tracker.Observe(3, Japanese(3, 0, false), 5620), "Session resume does not replay baseline");
 
-        Check(!tracker.Observe(4, Chinese(3), 3300), "Snapshot from another foreground is rejected");
-        Check(!tracker.Observe(4, Chinese(4), 3700), "Cross-window query recovery is baseline only");
-        Check(tracker.Observe(4, Chinese(4, false), 3820), "Cross-window recovery resumes notifications");
-        Check(!tracker.Observe(0, default, 3900), "No foreground is silent");
-        Check(!tracker.Observe(4, Chinese(4), 4020), "Foreground recovery starts new quiet period");
-        Check(!tracker.IsCurrent(tracker.Epoch, 4, 4419), "Queued display blocked until deadline");
-        Check(!tracker.Observe(4, Chinese(4), 4420), "Foreground recovery has no deferred popup");
+        Check(!tracker.Observe(4, Chinese(3), 5740), "Snapshot from another foreground is rejected");
+        Check(!tracker.Observe(4, Chinese(4), 6740), "Cross-window query recovery is baseline only");
+        Check(tracker.Observe(4, Chinese(4, false), 6860), "Cross-window recovery resumes notifications");
+        Check(!tracker.Observe(0, default, 6980), "No foreground is silent");
+        Check(!tracker.Observe(4, Chinese(4), 7100), "Foreground recovery starts new quiet period");
+        Check(!tracker.IsCurrent(tracker.Epoch, 4, 8099), "Queued display blocked until one-second deadline");
+        Check(!tracker.Observe(4, Chinese(4), 8100), "Foreground recovery has no deferred popup");
 
         var rapid = new InputMethodChangeTracker();
         var allSilent = true;
@@ -102,6 +104,20 @@ internal static partial class Program
         }
         Check(allSilent, "1000 rapid alternating window switches stay silent");
         Check(!rapid.Observe(2, English(2), 120400), "Rapid switching stops without replay");
-        Check(rapid.Observe(2, Chinese(2), 120520), "Normal switching resumes after rapid foreground changes");
+        Check(rapid.Observe(2, Chinese(2), 121000), "Normal switching resumes after rapid foreground changes");
+
+        var unknown = new InputMethodChangeTracker();
+        Check(!unknown.Observe(9, Chinese(9), 0), "Known state establishes a silent baseline");
+        Check(!unknown.Observe(9, Chinese(9), 1000), "Known baseline survives the quiet deadline");
+        Check(!unknown.Observe(9, UnknownChinese(9), 1120), "Unknown mode is never displayed");
+        Check(!unknown.Observe(9, Chinese(9), 1240), "Recovery to the previous known mode stays silent");
+        Check(!unknown.Observe(9, UnknownChinese(9), 1360), "Repeated unknown mode remains silent");
+        Check(unknown.Observe(9, Chinese(9, false), 1480), "A different known mode after unknown is displayed");
+
+        var startsUnknown = new InputMethodChangeTracker();
+        Check(!startsUnknown.Observe(10, UnknownChinese(10), 0), "Startup unknown mode is ignored");
+        Check(!startsUnknown.Observe(10, UnknownChinese(10), 1000), "Unknown mode cannot become a baseline");
+        Check(!startsUnknown.Observe(10, Chinese(10), 1120), "First known mode after unknown becomes the baseline");
+        Check(startsUnknown.Observe(10, Chinese(10, false), 1240), "Changes resume after the first known baseline");
     }
 }

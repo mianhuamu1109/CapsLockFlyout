@@ -76,11 +76,11 @@ internal static partial class Program
         monitor.MessageRaised += messages.Add;
         monitor.HideInputMethodRequested += () => hides++;
         monitor.Poll();
-        tick = 10400; monitor.Poll();
-        tick = 10520; snapshot = Chinese(1, false); monitor.Poll();
+        tick = 11000; monitor.Poll();
+        tick = 11120; snapshot = Chinese(1, false); monitor.Poll();
         Check(messages.Count == 1, "Nonexcluded app displays with package rules enabled");
         var queued = messages[0];
-        window = 2; identity = before; snapshot = Japanese(2); tick = 10640;
+        window = 2; identity = before; snapshot = Japanese(2); tick = 11240;
         Check(!monitor.CanPresent(queued), "Foreground change rejects queued IME before package poll");
         var oldQueries = queries;
         monitor.Poll();
@@ -89,7 +89,7 @@ internal static partial class Program
             "1000 package/version switches remain excluded without IME queries or hide floods");
         Check(pathQueries == 0, "Package-only rules do not perform separate EXE-path queries");
         window = 3; identity = after with { AppId = PhotosFamily + "!Other" }; snapshot = Chinese(3); tick += 120; monitor.Poll();
-        tick += 400; monitor.Poll();
+        tick += InputMethodChangeTracker.WindowQuietMilliseconds; monitor.Poll();
         Check(messages.Count == 1, "Leaving excluded app does not replay");
         tick += 120; snapshot = Chinese(3, false); monitor.Poll();
         Check(messages.Count == 2, "Other application in same package still displays");

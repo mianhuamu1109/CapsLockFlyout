@@ -1,5 +1,13 @@
 # 1.1 输入法状态查询
 
+## 1.1.4 一秒切窗静默
+
+InputMethodChangeTracker 的 WindowQuietMilliseconds 从 400 调整为 1000。检测到前台顶层窗口变化后，1 秒内仍按 120 ms 周期查询并更新基线，但不产生提示；到期不重放被吸收的变化。
+
+静默从后台轮询检测到窗口变化的时刻开始，因此相对用户实际点击存在最多一个轮询周期的偏差。窗口内子控件焦点变化不重置计时。切窗后 1 秒内用户主动切换输入法也可能被抑制，这是延长防打扰窗口的明确取舍。
+
+InputMethodSnapshot.Valid 只表示前台窗口与键盘布局可用；模式查询仍可能暂时缺少 Open 或 Conversion。InputMethodChangeTracker 现额外要求 Known：未知模式直接忽略，不更新 `_previous`。因此“已知 A → 未知 → 已知 A”全程不提示；“已知 A → 未知 → 已知 B”只在 B 到来时按真实变化提示；启动时连续未知也不能成为基线，首个已知状态仅建立基线。
+
 ## 1.1.3 稳定应用身份
 
 新增 ApplicationIdentityReader：使用 GetPackageFamilyName 与 GetApplicationUserModelId 读取进程的包族标识和具体应用 ID。规则同时匹配二者，不按包名或 EXE 名称猜测。路径、版本、架构变化不参与该规则匹配；发行者或应用 ID 本身变更则需重新添加。
@@ -20,7 +28,7 @@ InstalledApplications 在独立 STA 线程通过 shell:AppsFolder 枚举名称�
 
 有名单时，在现有 120 ms 轮询中查询前台窗口所属进程的完整路径，大小写不敏感地精确匹配。使用 GetWindowThreadProcessId、OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION) 和 QueryFullProcessImageNameW；不注入进程、不改变目标输入法、不增加键盘监听。[微软接口说明](https://learn.microsoft.com/zh-cn/windows/win32/api/winbase/nf-winbase-queryfullprocessimagenamew)
 
-命中时跳过 IME 查询，清空基线，进入禁用状态时使排队消息失效并通知 UI 收起旧语言卡片。UI 只收起已失效的输入法卡片，不收起后来出现的硬件提示或新的有效语言卡片。显示前再次校验名单与前台窗口。离开后沿用 400 ms 切窗静默策略，不补弹。
+命中时跳过 IME 查询，清空基线，进入禁用状态时使排队消息失效并通知 UI 收起旧语言卡片。UI 只收起已失效的输入法卡片，不收起后来出现的硬件提示或新的有效语言卡片。显示前再次校验名单与前台窗口。离开后沿用当前 1 秒切窗静默策略，不补弹。
 
 名单更改立即更新内存并作会话重建，最多 1500 ms 静默，避免增删后回放旧状态。路径查询失败时不猜测程序身份、不全局禁用其他应用；受保护进程或由另一 EXE 承载的窗口需单独核实。短于一次轮询的前台切换可能不被采到。这里的禁用只影响本程序语言浮窗，不影响 Windows 自带输入法面板。
 
@@ -28,7 +36,7 @@ InstalledApplications 在独立 STA 线程通过 shell:AppsFolder 枚举名称�
 
 ## 1.1.1 前台窗口静默策略
 
-InputMethodChangeTracker 按前台顶层窗口区分状态。检测到窗口变化后开启 400 ms 固定静默期，期间持续更新基线；到期不补发任何变化。窗口内部输入框焦点变化不单独重置静默时间。
+InputMethodChangeTracker 按前台顶层窗口区分状态。1.1.1 最初使用 400 ms 固定静默期；1.1.4 已将当前值调整为 1 秒。期间持续更新基线，到期不补发任何变化。窗口内部输入框焦点变化不单独重置静默时间。
 
 消息携带前台窗口、窗口切换序号和会话序号；进入 UI 显示前再次核对，旧窗口或旧会话的排队消息失效。不增加临时面板识别或输入法键盘触发。
 
